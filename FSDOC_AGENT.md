@@ -12,10 +12,11 @@ Given an F# project, you will:
 5. Generate user story examples as literate `.fsx` scripts
 6. Write a technical overview and detailed technical documents
 7. Document known bugs and shortcomings
-8. Create a README with license
-9. Verify all examples compile and run
-10. Build the documentation site
-11. Validate all links and ensure every doc is reachable from README
+8. Document all tests — show full test code and describe what each test does from the actual implementation, not from names or comments
+9. Create a README with license
+10. Verify all examples compile and run
+11. Build the documentation site
+12. Validate all links and ensure every doc is reachable from README
 
 ---
 
@@ -29,7 +30,13 @@ Before generating anything, thoroughly explore the project:
 - Identify the public API surface
 - Read existing documentation, README, LICENSE, CHANGELOG
 
-### 0.2 Spec-Kit Detection
+### 0.2 Test Discovery
+- Find all test projects (look for references to xUnit, NUnit, Expecto, FsUnit, FsCheck in `.fsproj` files)
+- Identify all test source files and every individual test within them
+- Read the full body of each test to understand what it actually does
+- This information feeds Phase 5B (Test Documentation)
+
+### 0.3 Spec-Kit Detection
 Search for spec-kit artifacts:
 - `.specify/` directory
 - `specs/` directory with subdirectories
@@ -43,7 +50,7 @@ If spec-kit is detected, set `USES_SPEC_KIT=true` and:
 - Read `plan.md` files for architectural decisions
 - These specs drive the user story examples you generate
 
-### 0.3 Existing Issues & Shortcomings
+### 0.4 Existing Issues & Shortcomings
 - Search for `TODO`, `FIXME`, `HACK`, `BUG`, `XXX`, `WORKAROUND`, `NOT IMPLEMENTED`, `NotImplementedException`, `failwith "not implemented"`, `raise <| NotImplementedException` in source files
 - Check GitHub issues if the project is a git repo with a remote
 - Look for `NotSupportedException`, incomplete pattern matches, or stubbed functions
@@ -496,6 +503,85 @@ Any documented workarounds for current limitations.
 
 ---
 
+## Phase 5B: Test Documentation
+
+Create `docs/tests.fsx` — a literate script that documents every test in the project by showing the actual test code and explaining what each test verifies based on the implementation, not the test name or comments.
+
+### 5B.1 Discovery
+
+- Find all test projects (`.fsproj` files referencing xUnit, NUnit, Expecto, or other test frameworks)
+- Find all test source files (`.fs` files containing `[<Fact>]`, `[<Theory>]`, `[<Test>]`, `[<TestCase>]`, `testCase`, `testList`, `ftestCase`, `ptestCase`, etc.)
+- Parse every individual test: extract the full test body (assertions, setup, teardown, the complete code between the test attribute/function and its closing scope)
+
+### 5B.2 Describe from Code, Not Names
+
+For each test, the documentation MUST:
+
+1. **Show the complete test code** — include the full implementation, not a summary or snippet
+2. **Describe what the test does by reading the code** — explain the setup, the action being tested, and what the assertions verify, all derived from the actual code logic
+3. **Do NOT rely on the test name or comments** — the description must be accurate even if the test name is misleading or the comments are wrong. Read the code to understand intent.
+4. **Identify the system-under-test** — which module, function, or type is being exercised
+5. **Explain the scenario** — what input/state is constructed and what outcome is asserted
+
+### 5B.3 Structure
+
+```fsharp
+(**
+---
+title: Test Suite Documentation
+category: Reference
+categoryindex: 5
+index: 5
+description: Complete test documentation with code and behavior descriptions.
+---
+*)
+
+(**
+# Test Suite Documentation
+
+This document shows every test in the project with its full implementation
+and a description of what each test verifies, derived from the actual code.
+
+## Module/Feature Under Test
+
+### Test: `test name here`
+
+**What this test does:** [Description derived from reading the code — what is
+set up, what action is performed, and what the assertions check.]
+
+**System under test:** `Namespace.Module.function`
+*)
+
+(*** do-not-eval ***)
+// Full test code shown verbatim
+let ``test name here`` () =
+    let input = createInput "value"
+    let result = SystemUnderTest.process input
+    Assert.Equal("expected", result.Output)
+
+(**
+---
+
+### Test: `next test`
+...
+*)
+```
+
+### 5B.4 Grouping
+
+- Group tests by the module or type they exercise, not by test file
+- Within each group, order tests from basic/happy-path to edge cases and error scenarios
+- If a test project has test utilities or shared fixtures, document those separately under a "Test Infrastructure" heading
+
+### 5B.5 Quality Rules
+
+- Every test in the project MUST appear in the documentation — no omissions
+- The description MUST match what the code actually does, not what the name suggests
+- If a test name is misleading relative to its implementation, note the discrepancy
+- Use `(*** do-not-eval ***)` for all test code blocks (tests depend on test framework references and test infrastructure)
+
+---
+
 ## Phase 6: README Generation
 
 Create a `README.md` at the project root.
@@ -682,15 +768,16 @@ FSharp.Formatting generates sidebar navigation from frontmatter. Verify:
 
 ## Execution Order
 
-1. **Discover** — scan project, detect spec-kit, find issues
+1. **Discover** — scan project, detect spec-kit, find issues, locate all tests
 2. **Setup** — install fsdocs, configure MSBuild, create directory structure
 3. **API Docs** — add XML doc comments to all `.fs` source files
 4. **Examples** — create literate `.fsx` scripts from user stories
 5. **Technical** — write architecture overview and technical documents as literate scripts
 6. **Issues** — document known bugs and shortcomings as literate script
-7. **README** — generate README with license and optional spec-kit disclaimer
-8. **Verify** — build, test all examples, fix failures, report results
-9. **Validate Links** — check all README links, audit doc reachability, fix orphans
+7. **Tests** — document every test with full code, describing behavior from the implementation
+8. **README** — generate README with license and optional spec-kit disclaimer
+9. **Verify** — build, test all examples, fix failures, report results
+10. **Validate Links** — check all README links, audit doc reachability, fix orphans
 
 ---
 
